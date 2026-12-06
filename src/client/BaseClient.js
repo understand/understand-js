@@ -15,6 +15,10 @@ export default class BaseClient {
     this.dedupe = new Dedupe();
     this.headers = new TransportHeadersEnhancer();
 
+    // backoff for console-captured events after failed sends (see sendEvent)
+    this.consecutiveFailures = 0;
+    this.consoleSuspendedUntil = 0;
+
     if (!this.options.token) {
       this.logger.warn('No token provided, Client will not do anything.');
     }
@@ -40,6 +44,16 @@ export default class BaseClient {
       return Promise.resolve();
     }
 
+    // While sends are failing, skip events captured from the console. Third-party
+    // code (HTTP wrappers, dev overlays) may console.error our failed request,
+    // which would otherwise be captured and sent again in an endless loop.
+    if (
+      BaseClient.isConsoleEvent(event) &&
+      Date.now() < this.consoleSuspendedUntil
+    ) {
+      return Promise.resolve();
+    }
+
     if (this.options.beforeSend && isFunction(this.options.beforeSend)) {
       const returnVal = this.options.beforeSend(event);
 
@@ -54,11 +68,30 @@ export default class BaseClient {
       .setHeaders(this.headers.compute(event))
       .sendEvent(event)
       .then(() => {
+        this.consecutiveFailures = 0;
+        this.consoleSuspendedUntil = 0;
         this.dedupe.setLastEvent(event);
       })
       .catch(e => {
+        this.consecutiveFailures++;
+        // 1s, 2s, 4s ... capped at 60s
+        this.consoleSuspendedUntil =
+          Date.now() +
+          Math.min(1000 * Math.pow(2, this.consecutiveFailures - 1), 60000);
+
         this.logger.error(e);
       });
+  }
+
+  /**
+   * Whether the event was captured from a console.* call
+   * @param  {Object} event
+   * @return {boolean}
+   */
+  static isConsoleEvent(event) {
+    const source = event && event.context && event.context.source;
+
+    return typeof source === 'string' && source.indexOf('console.') === 0;
   }
 
   /**

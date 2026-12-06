@@ -1,6 +1,6 @@
 {
   "name": "@understand/understand-js",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Understand.io JavaScript handler.",
   "module": "build/bundle.es6.min.js",
   "main": "build/bundle.min.js",
@@ -42,6 +42,7 @@
     "husky": "^3.1.0",
     "jest": "^24.9.0",
     "jest-localstorage-mock": "^2.4.6",
+    "js-sha1": "^0.6.0",
     "jsdom": "^15.2.1",
     "npm-run-all": "^4.1.5",
     "prettier": "1.17.0",
@@ -58,10 +59,7 @@
     "xhr-mock": "^2.5.1"
   },
   "dependencies": {
-    "@babel/polyfill": "^7.12.1",
-    "js-sha1": "^0.6.0",
-    "stacktrace-js": "^2.0.2",
-    "uuid-random": "^1.3.2"
+    "stacktrace-js": "^2.0.2"
   },
   "husky": {
     "hooks": {
