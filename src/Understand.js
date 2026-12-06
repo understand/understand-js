@@ -10,6 +10,8 @@ import {
   isDOMError,
   isDOMException,
   isPlainObject,
+  isInternalLog,
+  runInternalLog,
   safeStringify
 } from './utils/helpers';
 import Severity from './utils/Severity';
@@ -94,11 +96,19 @@ class Understand {
       const globalObj = getGlobalObject();
       const self = this;
 
-      if (globalObj.console) {
+      // skip if console.error is already hooked (e.g. by patchConsoleLogs),
+      // otherwise every console.error would be captured twice
+      if (globalObj.console && !globalObj.console.error.__understandHook) {
         const originalError = globalObj.console.error || function() {};
 
-        globalObj.console.error = function(...args) {
+        const hook = function(...args) {
           originalError.apply(globalObj.console, args);
+
+          // never capture the SDK's own output (e.g. "send failed"),
+          // that would start an endless capture -> send -> fail loop
+          if (isInternalLog()) {
+            return;
+          }
 
           try {
             // Convert all arguments to a single string
@@ -110,11 +120,16 @@ class Understand {
 
             // Send to Understand handler
             const err = new Error(message);
-            self.handler.handle(err.message, err, { source: 'console.error' });
+            runInternalLog(() =>
+              self.handler.handle(err.message, err, { source: 'console.error' })
+            );
           } catch (err) {
             originalError('Understand console hook failed:', err);
           }
         };
+
+        hook.__understandHook = true;
+        globalObj.console.error = hook;
       }
     }
   }
@@ -171,16 +186,27 @@ class Understand {
         var originalMethod = consoleObj[methodName];
         if (typeof originalMethod !== 'function') return;
 
-        consoleObj[methodName] = function() {
+        // already hooked (e.g. by catchErrors or a second call): don't capture twice
+        if (originalMethod.__understandHook) return;
+
+        var hook = function() {
           var args = Array.prototype.slice.call(arguments);
 
           // Call original console first
           originalMethod.apply(consoleObj, args);
 
+          // never capture the SDK's own output (e.g. "send failed"),
+          // that would start an endless capture -> send -> fail loop
+          if (isInternalLog()) {
+            return;
+          }
+
           try {
             // console.error with Error objects
             if (methodName === 'error' && args[0] instanceof Error) {
-              return self.logError(args[0]);
+              return runInternalLog(function() {
+                return self.logError(args[0], { source: sourceName });
+              });
             }
 
             // Convert all arguments to string
@@ -199,11 +225,16 @@ class Understand {
               .join(' ');
 
             // Log message to Understand
-            self.logMessage(message, type, { source: sourceName });
+            runInternalLog(function() {
+              self.logMessage(message, type, { source: sourceName });
+            });
           } catch (err) {
             originalMethod('Understand console hook failed:', err);
           }
         };
+
+        hook.__understandHook = true;
+        consoleObj[methodName] = hook;
       };
 
       // Patch standard console methods

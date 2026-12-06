@@ -75,7 +75,37 @@ export function safeConsole(callback) {
     return;
   }
 
-  return callback();
+  return runInternalLog(callback);
+}
+
+let internalLogDepth = 0;
+
+/**
+ * Run a console call made by the SDK itself (e.g. Logger). Console hooks skip
+ * anything logged inside this callback, so the SDK never captures its own
+ * output. Otherwise a failed send logs an error, the hook captures it as a new
+ * event, that send fails too, and so on forever.
+ *
+ * @param  {Function} callback
+ * @return {any}
+ */
+export function runInternalLog(callback) {
+  internalLogDepth++;
+
+  try {
+    return callback();
+  } finally {
+    internalLogDepth--;
+  }
+}
+
+/**
+ * Whether the console call currently running was made by the SDK itself.
+ *
+ * @return {boolean}
+ */
+export function isInternalLog() {
+  return internalLogDepth > 0;
 }
 
 /**

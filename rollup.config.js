@@ -51,7 +51,9 @@ const bundleConfig = {
   input: 'src/index.js',
   output: {
     format: 'umd',
-    name: 'Understand'
+    name: 'Understand',
+    // named exports (init, logError, ...) plus `default`, see src/index.js
+    exports: 'named'
   },
   context: 'window',
   external: ['babel-polyfill', 'crypto'],

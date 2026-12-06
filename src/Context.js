@@ -1,5 +1,5 @@
-import sha1 from 'js-sha1';
-import uuid from 'uuid-random';
+import sha1 from 'applicationRoot/utils/sha1';
+import uuid from 'applicationRoot/utils/uuid';
 import { getGlobalObject, isPrimitive } from 'applicationRoot/utils/helpers';
 
 import DEFAULT_TAGS from 'applicationRoot/utils/DefaultTags';

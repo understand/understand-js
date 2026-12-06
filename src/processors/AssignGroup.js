@@ -1,4 +1,4 @@
-import sha1 from 'js-sha1';
+import sha1 from 'applicationRoot/utils/sha1';
 import BaseProcessor from './BaseProcessor';
 
 export default class AssignGroup extends BaseProcessor {

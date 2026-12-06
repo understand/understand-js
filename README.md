@@ -42,7 +42,7 @@ or include the package from the CDN:
 ```js
 Understand.init({
     env: 'production', // define environment (production, staging, ...)
-    token : 'b6eeab13-72f6-4c35-8452-5e96d3d24f1a' // set the input token from your Understand.io channel
+    token : 'your-input-key' // the input key of your channel (Settings → Input Tokens); it can only send events, so it is safe in browser code
 })
 .catchErrors();
 ```
@@ -59,7 +59,7 @@ Understand.init({
 <script>
 Understand.init({
     env: 'production', // define environment (production, staging, ...)
-    token : 'b6eeab13-72f6-4c35-8452-5e96d3d24f1a' // set the input token from your Understand.io channel
+    token : 'your-input-key' // the input key of your channel (Settings → Input Tokens); it can only send events, so it is safe in browser code
 })
 .catchErrors();
 
@@ -87,7 +87,7 @@ This ensures strong typing and autocompletion for IDEs like VS Code.
 
 
 ## Node.js Support
-The @understand/understand-js package can now track errors and events in Node.js applications.
+The @understand/understand-js package can now track errors and events in Node.js applications (Node.js 18 or later, which provides the built-in `fetch`). It also works in edge runtimes (Vercel Edge, Cloudflare Workers). For Next.js, see the [Next.js guide](https://understand.io/docs/1.0/understand-js/nextjs).
 
 ```
 // Node.js example
@@ -170,7 +170,7 @@ You can define `context` information to send additional information with each er
 ```js
 Understand.init({
     env: 'staging',
-    token : 'b6eeab13-72f6-4c35-8452-5e96d3d24f1a',
+    token : 'your-input-key',
     context: {
       request_id: '08394443-31d5-4d65-8392-a29d733c498d', // the uuid4 format
       session_id: '7b52009b64fd0a2a49e6d8a939753077792b0554', // the sha1 hashed version of the user session identifier
@@ -236,7 +236,7 @@ export class AppModule {}
 
 #### React.js
 
-If you're using React 16 you can leverage `ErrorBoundary` [components](https://reactjs.org/blog/2017/07/26/error-handling-in-react-16.html) to capture errors inside your render tree.
+Use an error boundary to capture errors inside your render tree (React 16 to 19). On React 19 you can also report all rendering errors with the `onCaughtError` / `onUncaughtError` options of `createRoot`; see the [framework guide](https://understand.io/docs/1.0/understand-js/framework-integration#react-js).
 
 ```js
 class ErrorBoundary extends React.Component {
@@ -427,7 +427,7 @@ By default, the library filter all of the Script errors [Script errors](#script-
 ```js
 Understand.init({
     env: 'staging',
-    token : 'b6eeab13-72f6-4c35-8452-5e96d3d24f1a',
+    token : 'your-input-key',
     ignoreScriptErrors: false
 });
 ```
@@ -437,7 +437,7 @@ Additionally, you might want to filter some specific errors. You can define them
 ```js
 Understand.init({
     env: 'staging',
-    token : 'b6eeab13-72f6-4c35-8452-5e96d3d24f1a',
+    token : 'your-input-key',
     ignoredErrors: [/ResizeObserver/]
 });
 ```
@@ -450,7 +450,7 @@ This option allows partial and exact matches, just like `ignoredErrors`.
 ```js
 Understand.init({
     env: 'staging',
-    token : 'b6eeab13-72f6-4c35-8452-5e96d3d24f1a',
+    token : 'your-input-key',
     blacklistedUrls: [
       // Chrome extensions
       /extensions\//i,
