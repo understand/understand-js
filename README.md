@@ -537,6 +537,36 @@ Understand.withContext(function (context) {
 });
 ```
 
+#### Request tracing
+
+All events of a page share a `trace_id`. When your backend services receive it, Understand.io shows everything that happened for one request in a single timeline.
+
+```js
+Understand.init({
+    ...
+    serviceName: 'web-shop',
+    // hosts that receive the trace id with `fetch` and `XMLHttpRequest` calls
+    traceHosts: ['www.example.com', '*.api.example.com'],
+    context: {
+      // optional: continue the trace of the server that rendered the page
+      trace_id: '<trace id>',
+      parent_span_id: '<span id>'
+    }
+});
+```
+
+Nothing is sent unless `traceHosts` is set. Include the host of the page itself to trace its own requests. Other hosts must allow the `traceparent` header in their CORS configuration, otherwise browsers block these requests.
+
+In single page applications start a new trace when the user opens another page:
+
+```js
+Understand.withContext(function (context) {
+  context.startTrace();
+});
+```
+
+In Node.js a trace is never started automatically, because one process handles many requests at the same time.
+
 #### Source Maps
 
 Understand supports un-minifying JavaScript via source maps. This lets you view source code context obtained from stack traces in their original untransformed form, which is particularly useful for debugging minified code (e.g. UglifyJS), or transpiled code from a higher-level language (e.g. TypeScript, ES6). We recommend you to incorporate source maps with your source code if you want to receive the full benefit of error tracking and monitoring.

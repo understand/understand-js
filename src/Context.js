@@ -2,6 +2,7 @@ import sha1 from 'applicationRoot/utils/sha1';
 import uuid from 'applicationRoot/utils/uuid';
 import { getGlobalObject, isPrimitive } from 'applicationRoot/utils/helpers';
 
+import { generateId, parseTraceparent } from 'applicationRoot/Trace';
 import DEFAULT_TAGS from 'applicationRoot/utils/DefaultTags';
 
 const SESSION_STORAGE_KEY = 'understand_session_id';
@@ -20,6 +21,7 @@ export default class Context {
     this.session = {};
     this.tags = [];
     this.user = {};
+    this.trace = {};
 
     this.fromOptions(options);
   }
@@ -32,6 +34,8 @@ export default class Context {
   fromOptions(obj) {
     if (obj.hasOwnProperty('session_id')) this.setSessionId(obj.session_id);
     if (obj.hasOwnProperty('request_id')) this.setRequestId(obj.request_id);
+
+    if (obj.trace_id) this.setTrace(obj.trace_id, obj.parent_span_id);
 
     if (obj.hasOwnProperty('user_id')) this.setUserId(obj.user_id);
     if (obj.hasOwnProperty('client_ip')) this.setClientIp(obj.client_ip);
@@ -205,6 +209,77 @@ export default class Context {
   }
 
   /**
+   * Join a trace started elsewhere, usually by the server that rendered the page
+   * @param {string} trace_id
+   * @param {string} parent_span_id
+   * @return {this}
+   */
+  setTrace(trace_id, parent_span_id = null) {
+    if (!trace_id || !isPrimitive(trace_id) || !isPrimitive(parent_span_id)) {
+      throw new Error('Invalid value for trace id');
+    }
+
+    this.trace = {
+      trace_id: String(trace_id),
+      span_id: generateId(8),
+      parent_span_id: parent_span_id || null
+    };
+
+    return this;
+  }
+
+  /**
+   * Join the trace of a `traceparent` header, or start a new trace if it is invalid
+   * @param {string} traceparent
+   * @return {this}
+   */
+  continueTrace(traceparent) {
+    const parsed = parseTraceparent(traceparent);
+
+    return parsed
+      ? this.setTrace(parsed.trace_id, parsed.span_id)
+      : this.startTrace();
+  }
+
+  /**
+   * Start a new trace, e.g. when a single page application changes the page
+   * @return {this}
+   */
+  startTrace() {
+    return this.setTrace(generateId(16));
+  }
+
+  /**
+   * Get the current trace. A page starts its own when the server did not provide one.
+   *
+   * In Node.js a trace is never started automatically: one process handles many
+   * requests and they would all be shown as the same journey.
+   *
+   * @return {{trace_id: string, span_id: string, parent_span_id: string}|null}
+   */
+  getTrace() {
+    if (!this.trace.trace_id) {
+      if (typeof document === 'undefined') return null;
+
+      this.startTrace();
+    }
+
+    return this.trace;
+  }
+
+  /**
+   * Get the `traceparent` header value to send to other services
+   * @return {string|null}
+   */
+  getTraceparent() {
+    const trace = this.getTrace();
+    const value = trace && `00-${trace.trace_id}-${trace.span_id}-01`;
+
+    // custom trace ids can not be sent in this header
+    return value && parseTraceparent(value) ? value : null;
+  }
+
+  /**
    * Set tags in the context
    * @param {Array} tags
    */
@@ -232,6 +307,7 @@ export default class Context {
     this.session = {};
     this.tags = [];
     this.user = {};
+    this.trace = {};
 
     const global = getGlobalObject();
 
@@ -266,6 +342,17 @@ export default class Context {
   applyToEvent(event) {
     event.session_id = this.getSessionId();
     event.request_id = this.getRequestId();
+
+    const trace = this.getTrace();
+
+    if (trace) {
+      event.trace_id = trace.trace_id;
+      event.span_id = trace.span_id;
+
+      if (trace.parent_span_id) {
+        event.parent_span_id = trace.parent_span_id;
+      }
+    }
 
     if (this.tags && this.tags.length) {
       event.tags = this.tags

@@ -15,6 +15,7 @@ import {
   safeStringify
 } from './utils/helpers';
 import Severity from './utils/Severity';
+import { instrumentRequests } from './Trace';
 import StackFrame from 'stackframe';
 
 const logger = new Logger();
@@ -29,6 +30,14 @@ class Understand {
     this.options = options;
 
     this.handler = new Handler(options);
+
+    // opt-in: an extra header on cross-origin requests needs the CORS approval of the host
+    if (Array.isArray(options.traceHosts) && options.traceHosts.length) {
+      instrumentRequests(() => ({
+        hosts: this.options.traceHosts || [],
+        traceparent: this.handler.getContext().getTraceparent()
+      }));
+    }
 
     return this;
   }
