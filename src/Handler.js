@@ -131,6 +131,10 @@ export default class Handler {
 
     event.env = this.options.env || 'production';
 
+    if (this.options.serviceName) {
+      event.service_name = String(this.options.serviceName);
+    }
+
     for (let processor of this.processors) {
       event = processor.process(event);
     }

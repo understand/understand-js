@@ -1,5 +1,9 @@
 declare module "@understand/understand-js" {
   export interface UnderstandOptions {
+    /** Name of this application, shown in the request trace */
+    serviceName?: string;
+    /** Hosts that receive the trace id with fetch and XMLHttpRequest calls */
+    traceHosts?: string[];
     [key: string]: any;
   }
 
